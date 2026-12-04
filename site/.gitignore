@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.netlify/
+*.local
+preview.log
+preview.err
+.DS_Store

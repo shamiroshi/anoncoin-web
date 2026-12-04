@@ -1,0 +1,1608 @@
+/*
+ * Anoncoin — "early web" stylesheet.
+ *
+ * The look is mid-90s/early-2000s personal web: tiled backdrop, one centred
+ * cream column with a chunky bevelled frame, beaded horizontal rules between
+ * sections, saturated underlined links, gridded tables and pixel-ish badges.
+ *
+ * The accessibility of that era is deliberately NOT recreated. Rules that are
+ * load-bearing and must survive future edits:
+ *   - No <marquee>, <blink>, auto-scroll or flashing. Motion is slow, opacity
+ *     or position only, and is switched off under prefers-reduced-motion.
+ *   - Every colour pair used for text clears WCAG AA 4.5:1. The ratios are
+ *     measured by `node scripts/contrast.mjs`; change a colour, re-run it.
+ *   - Links keep their underline and :focus-visible keeps a thick outline.
+ *   - The layout is CSS only on semantic markup. No table-based layout.
+ */
+
+:root {
+  /* Tiled backdrop and the cream "page" sitting on top of it. */
+  --bg: #39407f;
+  --bg-deep: #272c5c;
+  --bg-elev: #efe8d2;
+  --surface: #fbf7e8;
+  --surface-2: #efe8d2;
+  --surface-3: #e3dabd;
+
+  /* Frame and rules. Brown ink on cream, like a laser-printed zine. */
+  --border: #6b5a3e;
+  --border-soft: #b7a881;
+  --rule: #8d7a55;
+  --bevel-light: #ffffff;
+  --bevel-dark: #9c8a65;
+  --shadow-hard: #c9bc98;
+
+  /* Text. 16.63:1, 12.67:1 and 7.27:1 on --surface respectively. */
+  --text: #1b1710;
+  --text-dim: #342d22;
+  --text-mute: #5a5143;
+
+  /* Accents. All >= 6:1 on both --surface and --surface-2. */
+  --gold: #8a4000;
+  --gold-dim: #6d3300;
+  --gold-glow: #ffd95c;
+  --mint: #115f32;
+  --rose: #991420;
+  --violet: #6b1f9c;
+  --link: #0b35b8;
+
+  /* The navy chrome of the title bar. */
+  --navy: #1f2a6e;
+  --navy-deep: #141c4d;
+  --navy-text: #ffffff;
+  --navy-dim: #e8ecff;
+
+  /* Terminal-style code blocks. */
+  --code-bg: #15182a;
+  --code-head: #272c45;
+  --code-text: #e4e7f2;
+  --code-k: #ffcf6b;
+  --code-c: #9aa4c4;
+
+  /* Square corners. The variables stay so page-level styles keep working. */
+  --radius: 0px;
+  --radius-sm: 0px;
+  --maxw: 1000px;
+
+  /* Period-appropriate and already on every machine: no webfont needed. */
+  --mono: 'Lucida Console', 'DejaVu Sans Mono', 'Courier New', Courier, monospace;
+  --sans: Verdana, Geneva, 'DejaVu Sans', Tahoma, sans-serif;
+  --display: 'Trebuchet MS', 'Lucida Grande', Verdana, Geneva, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--bg-deep);
+}
+
+/*
+ * The tiled backdrop. In 1997 this was a 40px GIF repeated across the window;
+ * here it is two repeating gradients, which costs no request and stays crisp.
+ */
+body {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.6;
+  background-color: var(--bg);
+  background-image: repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.05) 0 2px,
+      transparent 2px 10px
+    ),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.09) 0 2px, transparent 2px 10px),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
+  background-attachment: scroll, scroll, fixed;
+}
+
+/*
+ * One centred fixed-width column with a bevelled frame — the whole point of
+ * the era. It is a max-width, not a width, so it reflows down to a phone.
+ */
+#root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  max-width: var(--maxw);
+  margin: 0 auto;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  box-shadow: 0 0 0 4px var(--navy-deep), 0 0 26px rgba(0, 0, 0, 0.45);
+}
+
+@media (min-width: 1060px) {
+  #root {
+    min-height: calc(100vh - 3rem);
+    margin: 1.5rem auto 2.5rem;
+    border: 1px solid var(--border);
+  }
+}
+
+/* The column already provides the width limit, so .wrap is just gutters. */
+.wrap {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0 clamp(0.9rem, 3.5vw, 2rem);
+}
+
+.page {
+  flex: 1;
+  /* --page-top is reused by .hero to cancel it and sit flush under the nav. */
+  --page-top: clamp(1.4rem, 4vw, 2.2rem);
+  padding: var(--page-top) 0 2.5rem;
+}
+
+/*
+ * Keyboard-only skip link; visible the moment it takes focus. Fixed rather
+ * than absolute so its parked position is outside the viewport entirely
+ * instead of peeking above the centred column.
+ */
+.skip-link {
+  position: fixed;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.5rem 0.9rem;
+  background: var(--gold-glow);
+  color: var(--text);
+  border: 2px solid var(--border);
+  font-family: var(--display);
+  font-weight: 700;
+  text-decoration: none;
+}
+.skip-link:focus-visible {
+  top: 0.5rem;
+}
+
+/* ---------- links ---------- */
+
+/*
+ * Underlined always and in period colours: blue unvisited, purple visited.
+ * 8.83:1 and 8.50:1 on cream.
+ */
+a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+a:visited {
+  color: var(--violet);
+}
+a:hover {
+  color: var(--gold);
+  background: var(--gold-glow);
+}
+a:active {
+  color: var(--rose);
+}
+
+/* Thick, high-contrast and never removed. */
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+.site-header :focus-visible,
+.code :focus-visible {
+  outline-color: var(--gold-glow);
+}
+
+::selection {
+  background: var(--gold-glow);
+  color: var(--text);
+}
+
+/* ---------- headings ---------- */
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-family: var(--display);
+  line-height: 1.22;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0;
+}
+
+h1 {
+  font-size: clamp(1.7rem, 4.4vw, 2.5rem);
+  text-shadow: 2px 2px 0 var(--shadow-hard);
+}
+h2 {
+  font-size: clamp(1.3rem, 2.8vw, 1.7rem);
+}
+h3 {
+  font-size: 1.08rem;
+}
+
+p {
+  margin: 0 0 1rem;
+  color: var(--text-dim);
+}
+
+code,
+kbd,
+.mono {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  font-variant-ligatures: none;
+}
+
+code {
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  padding: 0.05em 0.35em;
+  color: var(--gold-dim);
+}
+
+/* ---------- section dividers ---------- */
+
+/*
+ * The era's <hr> between every topic, rebuilt as a double rule with a small
+ * diamond sitting on it. Purely decorative, so it is drawn with pseudo
+ * elements and announces nothing.
+ */
+.section {
+  position: relative;
+  margin-top: clamp(2rem, 5vw, 3rem);
+  padding-top: clamp(2rem, 5vw, 2.8rem);
+  border-top: 3px double var(--rule);
+}
+.section::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  background: var(--gold);
+  border: 3px solid var(--surface);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.section-head {
+  margin-bottom: 1.4rem;
+}
+.section-head p {
+  max-width: 68ch;
+  margin-bottom: 0;
+}
+
+/* The era's small-caps "category" label, as a bracketed tag. */
+.eyebrow {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  padding: 0.12rem 0.5rem;
+  margin-bottom: 0.7rem;
+}
+.eyebrow::before {
+  content: '\00bb\00a0';
+}
+
+.lede {
+  font-size: 1.04rem;
+  color: var(--text-dim);
+  max-width: 64ch;
+}
+
+/* ---------- header ---------- */
+
+/*
+ * A navy title bar with the nav as a row of bevelled tabs underneath. Not
+ * sticky: a 1996 page did not follow you down, and it keeps the phone
+ * viewport free for content.
+ */
+.site-header {
+  background: var(--navy);
+  background-image: linear-gradient(180deg, #2b3789 0%, var(--navy) 55%, var(--navy-deep) 100%);
+  border-bottom: 3px solid var(--border);
+}
+
+.site-header .wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.2rem;
+  padding-top: 0.7rem;
+  padding-bottom: 0;
+  height: auto;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--navy-text);
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  text-shadow: 2px 2px 0 var(--navy-deep);
+  flex-shrink: 0;
+}
+.brand:visited {
+  color: var(--navy-text);
+}
+.brand:hover {
+  color: var(--gold-glow);
+  background: none;
+  text-decoration: underline;
+}
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+.brand-ticker {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  color: var(--text);
+  background: var(--gold-glow);
+  border: 1px solid var(--navy-deep);
+  padding: 0.1rem 0.34rem;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+
+/* Tagline-ish right side of the title bar. */
+.header-note {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--navy-dim);
+}
+
+.nav {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  flex-basis: 100%;
+  margin: 0.55rem 0 -3px;
+}
+
+/* Bevelled file-folder tabs. */
+.nav a {
+  color: var(--text);
+  background: var(--surface-2);
+  background-image: linear-gradient(180deg, var(--surface) 0%, var(--surface-3) 100%);
+  border: 1px solid var(--border);
+  border-bottom: 3px solid var(--border);
+  box-shadow: inset 1px 1px 0 var(--bevel-light);
+  font-family: var(--display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 0.34rem 0.75rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nav a:visited {
+  color: var(--text);
+}
+.nav a:hover {
+  color: var(--gold);
+  background-image: linear-gradient(180deg, #fffdf4 0%, var(--gold-glow) 100%);
+  text-decoration: underline;
+}
+.nav a.active {
+  color: var(--text);
+  background-image: linear-gradient(180deg, var(--gold-glow) 0%, #f0bf35 100%);
+  border-bottom-color: var(--gold-glow);
+  padding-bottom: 0.46rem;
+}
+
+.nav-toggle {
+  display: none;
+  margin-left: auto;
+  background: var(--surface-2);
+  background-image: linear-gradient(180deg, var(--surface) 0%, var(--surface-3) 100%);
+  border: 2px solid var(--border);
+  box-shadow: inset 1px 1px 0 var(--bevel-light), 2px 2px 0 var(--navy-deep);
+  color: var(--text);
+  font-family: var(--display);
+  font-weight: 700;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.nav-toggle:active {
+  box-shadow: inset 1px 1px 0 var(--bevel-dark);
+  transform: translate(2px, 2px);
+}
+
+@media (max-width: 880px) {
+  .header-note {
+    display: none;
+  }
+  .nav-toggle {
+    display: block;
+  }
+  .nav {
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    margin: 0.7rem 0 0;
+    border: 2px solid var(--border);
+    border-bottom: none;
+    background: var(--surface);
+  }
+  .nav.open {
+    display: flex;
+  }
+  .nav a {
+    border: none;
+    border-bottom: 1px solid var(--border-soft);
+    box-shadow: none;
+    background-image: none;
+    padding: 0.7rem 0.8rem;
+  }
+  .nav a.active {
+    padding-bottom: 0.7rem;
+    border-bottom-color: var(--border-soft);
+  }
+}
+
+/* ---------- hero ---------- */
+
+/* The "welcome to my page" banner slab, flush under the nav tabs. */
+.hero {
+  position: relative;
+  margin: calc(-1 * var(--page-top)) 0 0;
+  padding: clamp(1.5rem, 4vw, 2.4rem) 0;
+  background: var(--surface-2);
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.5) 0 3px,
+    transparent 3px 9px
+  );
+  border-bottom: 3px double var(--rule);
+}
+
+.hero h1 {
+  max-width: 22ch;
+  margin-top: 0.9rem;
+  text-shadow: 2px 2px 0 #d8cca8;
+}
+
+/*
+ * The positioning line under the headline. Period personal pages set their
+ * tagline in an italic serif; it is the one serif on the site.
+ */
+.hero-sub {
+  margin: 0.7rem 0 0;
+  max-width: 44ch;
+  font-family: Georgia, 'Times New Roman', Times, serif;
+  font-size: clamp(1.05rem, 2.3vw, 1.3rem);
+  font-style: italic;
+  color: var(--text);
+  padding-left: 0.8rem;
+  border-left: 5px solid var(--gold);
+}
+
+.hero .lede {
+  margin-top: 1rem;
+  font-size: clamp(1rem, 2vw, 1.1rem);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.6rem;
+}
+
+/* ---------- buttons ---------- */
+
+/* Raised, bevelled, square — a Windows 95 push button. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.5rem 1rem;
+  font-family: var(--display);
+  font-size: 0.93rem;
+  font-weight: 700;
+  border: 2px solid var(--border);
+  box-shadow: inset 1px 1px 0 var(--bevel-light), 3px 3px 0 var(--shadow-hard);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  text-decoration: none;
+}
+.btn:visited {
+  color: var(--text);
+}
+.btn:hover {
+  text-decoration: underline;
+  color: var(--text);
+}
+.btn:active {
+  box-shadow: inset 1px 1px 0 var(--bevel-dark);
+  transform: translate(3px, 3px);
+}
+
+.btn-primary {
+  background: var(--gold-glow);
+  background-image: linear-gradient(180deg, #ffe88f 0%, var(--gold-glow) 55%, #f0bf35 100%);
+  color: var(--text);
+}
+.btn-primary:hover {
+  background-image: linear-gradient(180deg, #fff3b8 0%, #ffe071 100%);
+}
+
+.btn-ghost {
+  background-image: linear-gradient(180deg, var(--surface) 0%, var(--surface-3) 100%);
+  color: var(--text);
+}
+.btn-ghost:hover {
+  background-image: linear-gradient(180deg, #fffdf4 0%, var(--surface-2) 100%);
+}
+
+.btn-sm {
+  padding: 0.28rem 0.6rem;
+  font-size: 0.82rem;
+  box-shadow: inset 1px 1px 0 var(--bevel-light), 2px 2px 0 var(--shadow-hard);
+}
+
+.btn:disabled {
+  color: var(--text-mute);
+  background-image: none;
+  background: var(--surface-3);
+  box-shadow: inset 1px 1px 0 var(--bevel-dark);
+  cursor: not-allowed;
+}
+
+/* ---------- cards / panels ---------- */
+
+.panel {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  box-shadow: inset 1px 1px 0 var(--bevel-light), 4px 4px 0 var(--shadow-hard);
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.85rem;
+  background: var(--navy);
+  background-image: linear-gradient(180deg, #2b3789 0%, var(--navy-deep) 100%);
+  border-bottom: 2px solid var(--border);
+}
+.panel-head h3 {
+  font-family: var(--display);
+  font-size: 0.95rem;
+  color: var(--navy-text);
+  text-shadow: 1px 1px 0 var(--navy-deep);
+}
+.panel-head .badge {
+  background: var(--surface-2);
+}
+.panel-body {
+  padding: 1rem;
+}
+
+.grid {
+  display: grid;
+  gap: 0.9rem;
+}
+.grid-2 {
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+}
+.grid-3 {
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+}
+.grid-4 {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+
+.card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  box-shadow: inset 1px 1px 0 var(--bevel-light), 4px 4px 0 var(--shadow-hard);
+  padding: 1.1rem;
+}
+.card h3 {
+  margin-bottom: 0.45rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px dashed var(--border-soft);
+}
+.card p:last-child {
+  margin-bottom: 0;
+}
+a.card {
+  color: var(--text);
+  text-decoration: none;
+}
+a.card:visited {
+  color: var(--text);
+}
+a.card:hover {
+  background: #fffdf4;
+  text-decoration: none;
+}
+a.card:hover h3 {
+  color: var(--gold);
+  text-decoration: underline;
+}
+
+/* The little bevelled square that used to be a pixel icon. */
+.card-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  background: var(--gold-glow);
+  border: 2px solid var(--border);
+  box-shadow: inset 1px 1px 0 var(--bevel-light);
+  color: var(--gold-dim);
+  margin-bottom: 0.8rem;
+}
+
+/* ---------- stats ---------- */
+
+.stat {
+  background: var(--surface-2);
+  border: 2px solid var(--border);
+  box-shadow: inset 1px 1px 0 var(--bevel-light), 3px 3px 0 var(--shadow-hard);
+  padding: 0.7rem 0.85rem;
+}
+.stat-label {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+}
+.stat-value {
+  font-family: var(--mono);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-top: 0.25rem;
+  overflow-wrap: anywhere;
+}
+.stat-value.gold {
+  color: var(--gold);
+}
+.stat-sub {
+  font-size: 0.76rem;
+  color: var(--text-mute);
+  margin-top: 0.15rem;
+}
+
+/* ---------- key/value spec lists ---------- */
+
+.kv {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.42fr) 1fr;
+  gap: 0;
+  border: 2px solid var(--border);
+  background: var(--surface);
+}
+.kv > dt,
+.kv > dd {
+  padding: 0.5rem 0.7rem;
+  border-top: 1px solid var(--border-soft);
+  margin: 0;
+}
+.kv > dt {
+  color: var(--text);
+  background: var(--surface-2);
+  font-size: 0.86rem;
+  font-weight: 700;
+  border-right: 1px solid var(--border-soft);
+}
+.kv > dd {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+.kv > dt:first-of-type,
+.kv > dt:first-of-type + dd {
+  border-top: none;
+}
+
+@media (max-width: 560px) {
+  .kv {
+    grid-template-columns: 1fr;
+  }
+  .kv > dt {
+    border-right: none;
+  }
+  .kv > dd {
+    border-top: none;
+  }
+  .kv > dt + dd {
+    border-top: none;
+  }
+}
+
+/* ---------- tables ---------- */
+
+/*
+ * Chunky gridded tables with a navy header and zebra striping. These are data
+ * tables rendered from the node, which is what <table> is actually for; no
+ * layout table appears anywhere on the site.
+ */
+.table-scroll {
+  overflow-x: auto;
+  border: 2px solid var(--border);
+  background: var(--surface);
+}
+.panel .table-scroll {
+  border: none;
+}
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  background: var(--surface);
+}
+table.data th {
+  text-align: left;
+  font-family: var(--display);
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--navy-text);
+  background: var(--navy);
+  background-image: linear-gradient(180deg, #2b3789 0%, var(--navy-deep) 100%);
+  font-weight: 700;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--navy-deep);
+  white-space: nowrap;
+}
+table.data td {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--border-soft);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+table.data tbody tr:nth-child(odd) td {
+  background: var(--surface-2);
+}
+table.data tbody tr:hover td {
+  background: var(--gold-glow);
+  color: var(--text);
+}
+table.data td.num {
+  text-align: right;
+  font-family: var(--mono);
+}
+table.data td.mono {
+  font-family: var(--mono);
+}
+
+/* ---------- code blocks ---------- */
+
+/* A terminal window dropped into the page. */
+.code {
+  position: relative;
+  background: var(--code-bg);
+  border: 2px solid var(--border);
+  box-shadow: inset 1px 1px 0 #3a4060, 4px 4px 0 var(--shadow-hard);
+  overflow: hidden;
+}
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0.4rem 0.3rem 0.7rem;
+  border-bottom: 2px solid var(--border);
+  background: var(--code-head);
+}
+.code-title {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--code-text);
+  letter-spacing: 0.05em;
+}
+.code pre {
+  margin: 0;
+  padding: 0.8rem 0.9rem;
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  line-height: 1.7;
+  color: var(--code-text);
+}
+.code pre .c {
+  color: var(--code-c);
+}
+.code pre .k {
+  color: var(--code-k);
+}
+
+.copy-btn {
+  background: var(--surface-2);
+  background-image: linear-gradient(180deg, var(--surface) 0%, var(--surface-3) 100%);
+  border: 2px solid var(--border);
+  box-shadow: inset 1px 1px 0 var(--bevel-light);
+  color: var(--text);
+  padding: 0.16rem 0.5rem;
+  font-size: 0.72rem;
+  font-family: var(--mono);
+  font-weight: 700;
+  cursor: pointer;
+}
+.copy-btn:hover {
+  background-image: linear-gradient(180deg, #fffdf4 0%, var(--gold-glow) 100%);
+  color: var(--gold-dim);
+}
+.copy-btn:active {
+  box-shadow: inset 1px 1px 0 var(--bevel-dark);
+}
+
+/* ---------- badges / status ---------- */
+
+/* Square bevelled chips in place of the old pills. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.14rem 0.45rem;
+  border: 1px solid var(--border);
+  box-shadow: inset 1px 1px 0 var(--bevel-light);
+  background: var(--surface-2);
+  color: var(--text);
+  white-space: nowrap;
+}
+.badge.gold {
+  color: var(--gold-dim);
+  background: var(--gold-glow);
+}
+.badge.mint {
+  color: #ffffff;
+  background: var(--mint);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.35);
+}
+.badge.rose {
+  color: #ffffff;
+  background: var(--rose);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  flex-shrink: 0;
+}
+/*
+ * A slow 0.5 Hz opacity fade — nowhere near the three-per-second flash
+ * threshold, and it stops entirely under prefers-reduced-motion.
+ */
+.dot.live {
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/* ---------- notice ---------- */
+
+.notice {
+  display: flex;
+  gap: 0.7rem;
+  border: 2px solid var(--border);
+  box-shadow: inset 1px 1px 0 var(--bevel-light), 4px 4px 0 var(--shadow-hard);
+  background: var(--gold-glow);
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.45) 0 4px,
+    transparent 4px 12px
+  );
+  padding: 0.9rem 1rem;
+}
+.notice-icon {
+  color: var(--gold-dim);
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.notice h3 {
+  font-family: var(--display);
+  font-size: 0.98rem;
+  margin-bottom: 0.3rem;
+}
+.notice p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+.notice p + p {
+  margin-top: 0.5rem;
+}
+.notice a {
+  color: var(--link);
+}
+
+/* ---------- search ---------- */
+
+.search {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.search-input {
+  flex: 1;
+  min-width: min(100%, 16rem);
+  background: #ffffff;
+  border: 2px solid var(--border);
+  /* Inset bevel: the era's sunken text field. */
+  box-shadow: inset 2px 2px 0 var(--bevel-dark);
+  padding: 0.5rem 0.7rem;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.86rem;
+}
+.search-input::placeholder {
+  color: var(--text-mute);
+  font-family: var(--sans);
+  font-size: 0.82rem;
+}
+.search-input:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 1px;
+}
+
+/* ---------- misc ---------- */
+
+.hash {
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  color: var(--text-mute);
+}
+
+.empty {
+  padding: 2rem 1.2rem;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  background: var(--surface-2);
+  border: 2px dashed var(--border-soft);
+}
+.panel > .empty {
+  border: none;
+  border-top: 1px solid var(--border-soft);
+}
+
+/*
+ * Loading placeholder. A slow left-to-right sweep over a hatched bar; one
+ * continuous gradient move, no flashing, and frozen under reduced motion.
+ */
+.skeleton {
+  height: 0.85rem;
+  background: var(--surface-3);
+  background-image: linear-gradient(
+    90deg,
+    var(--surface-3) 25%,
+    var(--surface) 50%,
+    var(--surface-3) 75%
+  );
+  background-size: 200% 100%;
+  border: 1px solid var(--border-soft);
+  animation: shimmer 1.6s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Numbered steps as bevelled squares rather than circles. */
+.steps {
+  counter-reset: step;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 1.3rem;
+}
+.steps > li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 2.9rem;
+}
+.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  background: var(--gold-glow);
+  border: 2px solid var(--border);
+  box-shadow: inset 1px 1px 0 var(--bevel-light);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.steps h3 {
+  margin-bottom: 0.4rem;
+}
+
+.timeline {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.timeline > li {
+  position: relative;
+  padding: 0 0 1.3rem 1.8rem;
+  border-left: 2px solid var(--border-soft);
+}
+.timeline > li:last-child {
+  border-left-color: transparent;
+  padding-bottom: 0;
+}
+.timeline > li::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 6px;
+  width: 11px;
+  height: 11px;
+  background: var(--surface);
+  border: 2px solid var(--rule);
+}
+.timeline > li.done::before {
+  background: var(--gold-glow);
+  border-color: var(--border);
+}
+.timeline h3 {
+  font-size: 0.97rem;
+  margin-bottom: 0.25rem;
+}
+.timeline p {
+  margin: 0;
+  font-size: 0.89rem;
+}
+
+/* <details>-based FAQ with a [+] / [-] marker in monospace. */
+.faq details {
+  border: 2px solid var(--border);
+  box-shadow: 3px 3px 0 var(--shadow-hard);
+  background: var(--surface);
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 0.7rem;
+}
+.faq details[open] {
+  background: var(--surface-2);
+}
+.faq summary {
+  cursor: pointer;
+  font-family: var(--display);
+  font-weight: 700;
+  color: var(--text);
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary:hover {
+  color: var(--gold);
+  text-decoration: underline;
+}
+.faq summary::after {
+  content: '[+]';
+  color: var(--gold);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.faq details[open] summary::after {
+  content: '[\2212]';
+}
+/*
+ * `.faq-body` is a <div> rather than a <p> so an answer may hold more than one
+ * paragraph without nesting <p> inside <p>.
+ */
+.faq details > p,
+.faq details > .faq-body {
+  max-width: 76ch;
+  font-size: 0.92rem;
+  color: var(--text-dim);
+  margin: 0.6rem 0 0;
+}
+/* Only the first block after the summary carries the divider rule. */
+.faq details > summary + p,
+.faq details > summary + .faq-body {
+  margin-top: 0.7rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--border-soft);
+}
+.faq details > .faq-body > p {
+  font-size: 1em;
+  margin: 0 0 0.7rem;
+}
+.faq details > .faq-body > p:last-child {
+  margin-bottom: 0;
+}
+
+/* ---------- footer ---------- */
+
+.site-footer {
+  border-top: 3px solid var(--border);
+  background: var(--bg-elev);
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.45) 0 3px,
+    transparent 3px 9px
+  );
+  padding: 1.6rem 0 1.4rem;
+  margin-top: auto;
+}
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(3, minmax(120px, 1fr));
+  gap: 1.5rem;
+}
+@media (max-width: 760px) {
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.site-footer .brand {
+  color: var(--text);
+  text-shadow: 1px 1px 0 var(--bevel-light);
+  font-size: 1.1rem;
+}
+.site-footer .brand:visited {
+  color: var(--text);
+}
+.site-footer .brand:hover {
+  color: var(--gold);
+}
+.site-footer .brand-ticker {
+  border-color: var(--border);
+}
+.footer-grid h4 {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text);
+  margin-bottom: 0.6rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 2px solid var(--rule);
+  font-weight: 700;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+}
+.footer-links a::before {
+  content: '\00b7\00a0';
+  color: var(--text-mute);
+}
+.footer-bottom {
+  margin-top: 1.6rem;
+  padding-top: 1rem;
+  border-top: 3px double var(--rule);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.5rem;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+.footer-disclaimer {
+  flex-basis: 100%;
+  color: var(--text-mute);
+  font-size: 0.76rem;
+}
+
+/* ---------- footer curios: web buttons + a live counter ---------- */
+
+/*
+ * The 88x31 button row every personal page had. These are inline SVG, drawn
+ * from CSS-safe shapes, and decorative only — each one is aria-hidden and the
+ * row is labelled for screen readers.
+ */
+.webring {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  margin: 1.4rem 0 0;
+  padding-top: 1.2rem;
+  border-top: 1px dashed var(--border-soft);
+}
+.webring-badge {
+  display: block;
+  width: 88px;
+  height: 31px;
+  border: 1px solid var(--border);
+  box-shadow: 2px 2px 0 var(--shadow-hard);
+  image-rendering: pixelated;
+}
+
+/* An odometer-style hit counter, repurposed to show real chain data. */
+.counter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 1.2rem 0 0;
+  text-align: center;
+}
+.counter-label {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.counter-digits {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--code-bg);
+  border: 2px solid var(--border);
+  box-shadow: inset 2px 2px 0 #000000;
+}
+.counter-digits span {
+  display: grid;
+  place-items: center;
+  min-width: 1.1ch;
+  padding: 0.1rem 0.22rem;
+  background: #101222;
+  border: 1px solid #3a4060;
+  font-family: var(--mono);
+  font-size: 1rem;
+  font-weight: 700;
+  /* 12.03:1 on #15182a. */
+  color: var(--code-k);
+}
+
+/* ---------- documentation ---------- */
+
+.docs {
+  display: grid;
+  grid-template-columns: 14.5rem minmax(0, 1fr);
+  gap: clamp(1.2rem, 3vw, 2.2rem);
+  align-items: start;
+  padding-top: clamp(1rem, 3vw, 1.6rem);
+}
+
+.docs-toggle {
+  display: none;
+  width: 100%;
+  margin-bottom: 1.1rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--surface-2);
+  background-image: linear-gradient(180deg, var(--surface) 0%, var(--surface-3) 100%);
+  border: 2px solid var(--border);
+  box-shadow: inset 1px 1px 0 var(--bevel-light), 3px 3px 0 var(--shadow-hard);
+  color: var(--text);
+  font-family: var(--display);
+  font-size: 0.93rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.docs-sidebar {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 0.9rem;
+  background: var(--surface-2);
+  border: 2px solid var(--border);
+  box-shadow: inset 1px 1px 0 var(--bevel-light), 4px 4px 0 var(--shadow-hard);
+}
+
+.docs-nav-group + .docs-nav-group {
+  margin-top: 1.2rem;
+}
+
+.docs-nav-group h4 {
+  margin: 0 0 0.45rem;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text);
+  padding-bottom: 0.2rem;
+  border-bottom: 2px solid var(--rule);
+}
+
+.docs-nav-group a {
+  display: block;
+  padding: 0.24rem 0.4rem;
+  color: var(--link);
+  font-size: 0.9rem;
+  border-left: 4px solid transparent;
+}
+.docs-nav-group a:visited {
+  color: var(--violet);
+}
+.docs-nav-group a:hover {
+  color: var(--gold);
+  background: var(--gold-glow);
+}
+.docs-nav-group a.active {
+  color: var(--text);
+  background: var(--surface);
+  border-left-color: var(--gold);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.docs-content {
+  min-width: 0;
+  padding-bottom: 1.5rem;
+}
+
+/* Long-form body copy. Only inside .prose, so page layouts are unaffected. */
+.prose {
+  max-width: 46rem;
+}
+.prose h2 {
+  margin: 2.2rem 0 0.8rem;
+  padding-top: 1.3rem;
+  border-top: 3px double var(--rule);
+}
+.prose h3 {
+  margin: 1.6rem 0 0.55rem;
+  padding-left: 0.6rem;
+  border-left: 5px solid var(--gold-glow);
+}
+.prose > p:first-of-type {
+  margin-top: 0.9rem;
+}
+/*
+ * Notices and cards bring their own heading treatment; the .prose rules above
+ * are for the document outline only and must not leak into them.
+ */
+.prose .notice h3,
+.prose .card h3,
+.prose .faq h3 {
+  margin: 0 0 0.3rem;
+  padding-left: 0;
+  padding-top: 0;
+  border-left: none;
+  border-top: none;
+}
+.prose ul,
+.prose ol {
+  color: var(--text-dim);
+  padding-left: 1.4rem;
+  margin: 0 0 1.1rem;
+}
+.prose ul {
+  list-style: square;
+}
+.prose li {
+  margin-bottom: 0.45rem;
+}
+.prose li strong {
+  color: var(--text);
+}
+.prose .code,
+.prose .notice,
+.prose .table-scroll,
+.prose .kv {
+  margin: 1.1rem 0 1.3rem;
+}
+.prose table.data th {
+  white-space: nowrap;
+}
+
+.docs-index {
+  display: grid;
+  gap: 1.3rem;
+  margin: 1.4rem 0 0.5rem;
+}
+.docs-index h4 {
+  margin: 0 0 0.55rem;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text);
+  padding-bottom: 0.2rem;
+  border-bottom: 2px solid var(--rule);
+}
+.docs-index-card {
+  display: block;
+  padding: 0.6rem 0.8rem;
+  margin-bottom: 0.5rem;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  box-shadow: inset 1px 1px 0 var(--bevel-light), 3px 3px 0 var(--shadow-hard);
+  color: var(--text);
+  text-decoration: none;
+}
+.docs-index-card:visited {
+  color: var(--text);
+}
+.docs-index-card:hover {
+  background: #fffdf4;
+  text-decoration: none;
+}
+.docs-index-card strong {
+  display: block;
+  color: var(--link);
+  text-decoration: underline;
+  margin-bottom: 0.1rem;
+}
+.docs-index-card:hover strong {
+  color: var(--gold);
+}
+.docs-index-card span {
+  color: var(--text-dim);
+  font-size: 0.88rem;
+}
+
+.docs-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2.4rem;
+  padding-top: 1.3rem;
+  border-top: 3px double var(--rule);
+}
+.docs-pager-link {
+  display: block;
+  padding: 0.55rem 0.9rem;
+  background: var(--surface-2);
+  background-image: linear-gradient(180deg, var(--surface) 0%, var(--surface-3) 100%);
+  border: 2px solid var(--border);
+  box-shadow: inset 1px 1px 0 var(--bevel-light), 3px 3px 0 var(--shadow-hard);
+  color: var(--text);
+  font-family: var(--display);
+  font-weight: 700;
+  text-decoration: none;
+}
+.docs-pager-link:visited {
+  color: var(--text);
+}
+.docs-pager-link:hover {
+  background-image: linear-gradient(180deg, #fffdf4 0%, var(--gold-glow) 100%);
+  color: var(--gold);
+  text-decoration: underline;
+}
+.docs-pager-link.next {
+  text-align: right;
+}
+.docs-pager-link span {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  margin-bottom: 0.15rem;
+}
+.docs-pager-link:hover span {
+  color: var(--gold-dim);
+}
+
+@media (max-width: 900px) {
+  .docs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .docs-toggle {
+    display: block;
+  }
+  .docs-sidebar {
+    display: none;
+    position: static;
+    max-height: none;
+    margin-bottom: 1.5rem;
+  }
+  .docs-sidebar.open {
+    display: block;
+  }
+}
+
+/* ---------- utilities ---------- */
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+.stack {
+  display: grid;
+  gap: 0.9rem;
+}
+.stack-sm {
+  display: grid;
+  gap: 0.55rem;
+}
+.mt-0 {
+  margin-top: 0;
+}
+.mb-0 {
+  margin-bottom: 0;
+}
+.center {
+  text-align: center;
+}
+
+/* Visually hidden but available to assistive technology. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/*
+ * Everything animated above is also listed here. Nothing on the site depends
+ * on motion to convey meaning, so switching it all off is safe.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

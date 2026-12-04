@@ -1,0 +1,31 @@
+# This repository publishes only the website and the automation scripts.
+# Everything else in this working directory -- the node source tree, the
+# pristine upstream checkout, local bundles and the agent scratch space --
+# is either published separately or deliberately kept private.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/site/
+!/tools/
+
+# Never publish, wherever they appear.
+node_modules/
+dist/
+.netlify/
+.env
+.env.*
+*.local
+*.tsbuildinfo
+*.log
+*.err
+.DS_Store
+Thumbs.db
+
+# Credentials and key material, in case one is ever written here by hand.
+*.pem
+*.key
+id_rsa
+id_ed25519
+*_rootpw.txt
+wallet.dat
